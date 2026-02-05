@@ -1,0 +1,300 @@
+import { useState } from 'react';
+import { Video, Users, Calendar, Clock, Phone, MessageSquare } from 'lucide-react';
+import { PatientDashboard } from './components/PatientDashboard';
+import { DoctorDashboard } from './components/DoctorDashboard';
+import { WaitingRoom } from './components/WaitingRoom';
+import { VideoCall } from './components/VideoCall';
+import { ChatPanel } from './components/ChatPanel';
+import { MedicalNotes, MedicalNotesData } from './components/MedicalNotes';
+import { PrescriptionView } from './components/PrescriptionView';
+
+type AppView = 
+  | { type: 'role-selection' }
+  | { type: 'patient-dashboard' }
+  | { type: 'doctor-dashboard' }
+  | { type: 'waiting-room'; doctorName: string; doctorSpecialty: string; queuePosition: number }
+  | { type: 'video-call'; patientName: string; patientAge: number; patientVillage: string; chiefComplaint: string }
+  | { type: 'prescription'; patientName: string; patientAge: number; patientVillage: string; medicalNotes: MedicalNotesData };
+
+export default function App() {
+  const [userRole, setUserRole] = useState<'patient' | 'doctor' | null>(null);
+  const [currentView, setCurrentView] = useState<AppView>({ type: 'role-selection' });
+  const [showChat, setShowChat] = useState(false);
+  const [showNotes, setShowNotes] = useState(false);
+
+  // Mock data
+  const mockPatient = {
+    name: 'Gurpreet Singh',
+    age: 35,
+    village: 'Amloh',
+    chiefComplaint: 'Fever and cough for 3 days'
+  };
+
+  const mockDoctor = {
+    name: 'Dr. Rajesh Kumar',
+    specialty: 'General Physician'
+  };
+
+  const handleRoleSelection = (role: 'patient' | 'doctor') => {
+    setUserRole(role);
+    setCurrentView({ type: role === 'patient' ? 'patient-dashboard' : 'doctor-dashboard' });
+  };
+
+  const handleBack = () => {
+    setUserRole(null);
+    setCurrentView({ type: 'role-selection' });
+    setShowChat(false);
+    setShowNotes(false);
+  };
+
+  const handleStartConsultation = (isDoctorAvailable: boolean = true) => {
+    if (userRole === 'patient') {
+      if (isDoctorAvailable) {
+        setCurrentView({ 
+          type: 'video-call',
+          patientName: mockPatient.name,
+          patientAge: mockPatient.age,
+          patientVillage: mockPatient.village,
+          chiefComplaint: mockPatient.chiefComplaint
+        });
+      } else {
+        setCurrentView({
+          type: 'waiting-room',
+          doctorName: mockDoctor.name,
+          doctorSpecialty: mockDoctor.specialty,
+          queuePosition: 2
+        });
+      }
+    } else {
+      setCurrentView({ 
+        type: 'video-call',
+        patientName: mockPatient.name,
+        patientAge: mockPatient.age,
+        patientVillage: mockPatient.village,
+        chiefComplaint: mockPatient.chiefComplaint
+      });
+    }
+  };
+
+  const handleJoinFromWaitingRoom = () => {
+    if (currentView.type === 'waiting-room') {
+      setCurrentView({ 
+        type: 'video-call',
+        patientName: mockPatient.name,
+        patientAge: mockPatient.age,
+        patientVillage: mockPatient.village,
+        chiefComplaint: mockPatient.chiefComplaint
+      });
+    }
+  };
+
+  const handleEndCall = () => {
+    if (userRole === 'doctor') {
+      setCurrentView({ type: 'doctor-dashboard' });
+    } else {
+      // For patients, show prescription (in real app, this would come from doctor)
+      setCurrentView({ 
+        type: 'prescription',
+        patientName: mockPatient.name,
+        patientAge: mockPatient.age,
+        patientVillage: mockPatient.village,
+        medicalNotes: {
+          symptoms: mockPatient.chiefComplaint,
+          diagnosis: 'Upper Respiratory Tract Infection',
+          prescription: [
+            {
+              id: '1',
+              name: 'Paracetamol 500mg',
+              dosage: '1 tablet',
+              frequency: '3 times daily',
+              duration: '5 days'
+            },
+            {
+              id: '2',
+              name: 'Azithromycin 500mg',
+              dosage: '1 tablet',
+              frequency: 'Once daily',
+              duration: '3 days'
+            }
+          ],
+          instructions: 'Take medicines after meals. Drink plenty of water. Rest adequately. Avoid cold foods and drinks.',
+          followUp: 'If fever persists after 3 days, please schedule another consultation',
+          vitals: {
+            bloodPressure: '120/80 mmHg',
+            temperature: '100.4°F',
+            pulse: '78 bpm',
+            weight: '70 kg'
+          }
+        }
+      });
+    }
+    setShowChat(false);
+    setShowNotes(false);
+  };
+
+  const handleSaveNotes = (notes: MedicalNotesData) => {
+    console.log('Saving medical notes:', notes);
+    setShowNotes(false);
+    // In a real app, this would save to database
+    alert('Medical notes saved successfully!');
+  };
+
+  // Render role selection
+  if (currentView.type === 'role-selection') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+        <div className="max-w-4xl w-full">
+          <div className="text-center mb-12">
+            <div className="inline-flex items-center justify-center w-20 h-20 bg-blue-600 rounded-full mb-4">
+              <Video className="w-10 h-10 text-white" />
+            </div>
+            <h1 className="text-4xl font-bold text-gray-900 mb-2">
+              Nabha Health Connect
+            </h1>
+            <p className="text-lg text-gray-600">
+              Connecting 173 villages with quality healthcare through telemedicine
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-6">
+            {/* Patient Card */}
+            <button
+              onClick={() => handleRoleSelection('patient')}
+              className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all hover:scale-105 text-left group"
+            >
+              <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-4 group-hover:bg-blue-600 transition-colors">
+                <Users className="w-8 h-8 text-blue-600 group-hover:text-white transition-colors" />
+              </div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                I'm a Patient
+              </h2>
+              <p className="text-gray-600 mb-4">
+                Connect with available doctors, book appointments, and get medical care from your village
+              </p>
+              <div className="flex items-center text-blue-600 font-semibold">
+                Continue as Patient
+                <span className="ml-2">→</span>
+              </div>
+            </button>
+
+            {/* Doctor Card */}
+            <button
+              onClick={() => handleRoleSelection('doctor')}
+              className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all hover:scale-105 text-left group"
+            >
+              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4 group-hover:bg-green-600 transition-colors">
+                <Phone className="w-8 h-8 text-green-600 group-hover:text-white transition-colors" />
+              </div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                I'm a Doctor
+              </h2>
+              <p className="text-gray-600 mb-4">
+                Manage your schedule, consult with patients remotely, and provide prescriptions online
+              </p>
+              <div className="flex items-center text-green-600 font-semibold">
+                Continue as Doctor
+                <span className="ml-2">→</span>
+              </div>
+            </button>
+          </div>
+
+          {/* Stats Section */}
+          <div className="mt-12 bg-white rounded-2xl p-6 shadow-lg">
+            <div className="grid grid-cols-3 gap-6 text-center">
+              <div>
+                <div className="text-3xl font-bold text-blue-600 mb-1">173</div>
+                <div className="text-sm text-gray-600">Villages Served</div>
+              </div>
+              <div>
+                <div className="text-3xl font-bold text-green-600 mb-1">11</div>
+                <div className="text-sm text-gray-600">Doctors Available</div>
+              </div>
+              <div>
+                <div className="text-3xl font-bold text-indigo-600 mb-1">24/7</div>
+                <div className="text-sm text-gray-600">Support</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Render patient dashboard
+  if (currentView.type === 'patient-dashboard') {
+    return <PatientDashboard onBack={handleBack} onStartConsultation={handleStartConsultation} />;
+  }
+
+  // Render doctor dashboard
+  if (currentView.type === 'doctor-dashboard') {
+    return <DoctorDashboard onBack={handleBack} onStartConsultation={handleStartConsultation} />;
+  }
+
+  // Render waiting room
+  if (currentView.type === 'waiting-room') {
+    return (
+      <WaitingRoom
+        doctorName={currentView.doctorName}
+        doctorSpecialty={currentView.doctorSpecialty}
+        patientName={mockPatient.name}
+        queuePosition={currentView.queuePosition}
+        estimatedWaitTime={currentView.queuePosition * 10}
+        onCancel={handleBack}
+        onJoinCall={handleJoinFromWaitingRoom}
+      />
+    );
+  }
+
+  // Render video call
+  if (currentView.type === 'video-call') {
+    return (
+      <>
+        <VideoCall
+          patientName={currentView.patientName}
+          patientAge={currentView.patientAge}
+          patientVillage={currentView.patientVillage}
+          userRole={userRole!}
+          onEndCall={handleEndCall}
+          onOpenChat={() => setShowChat(true)}
+          onOpenNotes={() => setShowNotes(true)}
+        />
+        {showChat && (
+          <ChatPanel
+            userRole={userRole!}
+            patientName={currentView.patientName}
+            doctorName={mockDoctor.name}
+            onClose={() => setShowChat(false)}
+          />
+        )}
+        {showNotes && userRole === 'doctor' && (
+          <MedicalNotes
+            patientName={currentView.patientName}
+            patientAge={currentView.patientAge}
+            patientVillage={currentView.patientVillage}
+            chiefComplaint={currentView.chiefComplaint}
+            onClose={() => setShowNotes(false)}
+            onSave={handleSaveNotes}
+          />
+        )}
+      </>
+    );
+  }
+
+  // Render prescription
+  if (currentView.type === 'prescription') {
+    return (
+      <PrescriptionView
+        patientName={currentView.patientName}
+        patientAge={currentView.patientAge}
+        patientVillage={currentView.patientVillage}
+        doctorName={mockDoctor.name}
+        doctorSpecialty={mockDoctor.specialty}
+        date={new Date()}
+        medicalNotes={currentView.medicalNotes}
+        onScheduleFollowUp={() => setCurrentView({ type: 'patient-dashboard' })}
+      />
+    );
+  }
+
+  return null;
+}
